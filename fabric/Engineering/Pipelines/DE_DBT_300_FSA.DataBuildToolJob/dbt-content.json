@@ -1,0 +1,32 @@
+{
+    "project": {
+        "projectType": "GitHub",
+        "branch": "main",
+        "folderPath": "",
+        "externalReferences": {
+            "connection": "__GITHUB_CONNECTION_ID__"
+        }
+    },
+    "profile": {
+        "profileType": "DataWarehouse",
+        "schema": "dbo",
+        "connectionSettings": {
+            "name": "DW_WH_300_GOLD_FSA",
+            "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                    "workspaceId": "__WORKSPACE_ID__",
+                    "artifactId": "__WAREHOUSE_ID__",
+                    "endPoint": "__WAREHOUSE_ENDPOINT__"
+                }
+            }
+        }
+    },
+    "command": {
+        "operation": "build",
+        "arguments": {
+            "exclude": "",
+            "threads": 4
+        }
+    }
+}

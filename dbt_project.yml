@@ -1,0 +1,13 @@
+name: fsa_fabric_dbt
+version: "1.0.0"
+profile: fsa_fabric_dbt
+model-paths: ["models"]
+macro-paths: ["macros"]
+models:
+  fsa_fabric_dbt:
+    gold:
+      +materialized: table
+      dim:
+        +schema: dim
+      fact:
+        +schema: fact

@@ -1,0 +1,39 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "Run_BRONZE_FSAIngest",
+        "type": "TridentNotebook",
+        "dependsOn": [],
+        "policy": { "timeout": "0.02:00:00", "retry": 0, "retryIntervalInSeconds": 30, "secureOutput": false, "secureInput": false },
+        "typeProperties": {
+          "notebookId": "__BRONZE_NOTEBOOK_ID__",
+          "workspaceId": "__WORKSPACE_ID__"
+        }
+      },
+      {
+        "name": "Run_SILVER_FSAFlatten",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "Run_BRONZE_FSAIngest", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.02:00:00", "retry": 0, "retryIntervalInSeconds": 30, "secureOutput": false, "secureInput": false },
+        "typeProperties": {
+          "notebookId": "__SILVER_NOTEBOOK_ID__",
+          "workspaceId": "__WORKSPACE_ID__"
+        }
+      },
+      {
+        "name": "Run_DBT_FSAGold",
+        "type": "InvokeDataBuildToolJob",
+        "dependsOn": [ { "activity": "Run_SILVER_FSAFlatten", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.12:00:00", "retry": 0, "retryIntervalInSeconds": 30, "secureOutput": false, "secureInput": false },
+        "typeProperties": {
+          "dataBuildToolJobId": "__DBT_JOB_ID__",
+          "workspaceId": "__WORKSPACE_ID__",
+          "operation": "build",
+          "threads": 4
+        },
+        "externalReferences": { "connection": "__DBT_CONNECTION_ID__" }
+      }
+    ]
+  }
+}

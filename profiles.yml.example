@@ -1,0 +1,11 @@
+# Copy to ~/.dbt/profiles.yml (or set DBT_PROFILES_DIR). Values come from .env.
+fsa_fabric_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: fabric
+      server: "{{ env_var('WAREHOUSE_SQL_ENDPOINT') }}"
+      database: "{{ env_var('GOLD_WAREHOUSE') }}"
+      schema: gold
+      authentication: CLI   # uses your az login session
+      threads: 4

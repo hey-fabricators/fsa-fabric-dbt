@@ -1,0 +1,11 @@
+version: 2
+sources:
+  - name: silver
+    database: DE_LH_200_SILVER_FSA
+    schema: fsa
+    tables:
+      - name: establishments
+      - name: authorities
+      - name: business_types
+      - name: ratings
+      - name: regions

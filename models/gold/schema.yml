@@ -1,0 +1,127 @@
+version: 2
+
+models:
+  - name: establishment_rating
+    description: >
+      Food Hygiene Rating Scheme (FHRS) ratings for takeaway/sandwich shops in England, Wales and
+      Northern Ireland. Grain: one row per establishment, holding its current rating (a snapshot of
+      the latest ingest, not a history). Establishments with no real rating date are excluded: the
+      source marks Exempt, AwaitingInspection and AwaitingPublication with 1900/1901 placeholder
+      dates, so only scored ratings (0 to 5) appear here.
+    columns:
+      - name: fhrs_id
+        description: FSA's unique establishment identifier (FHRSID). Primary key of the fact and foreign key to establishment.
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('establishment'), field: fhrs_id}}
+      - name: local_authority_code
+        description: Code of the local authority that inspected the establishment. Foreign key to local_authority.
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('local_authority'), field: local_authority_code}}
+      - name: rating_value
+        description: The FHRS rating as an integer, 0 (urgent improvement necessary) to 5 (very good). Higher is better. Foreign key to rating.
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('rating'), field: rating_value}}
+      - name: rating_date
+        description: Date of the inspection that produced the current rating. Foreign key to date.date.
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('date'), field: date}}
+      - name: hygiene_score
+        description: Inspector's score for food hygiene practices. Lower is better. Null where the source did not publish a score.
+      - name: structural_score
+        description: Inspector's score for structural compliance (cleanliness, layout, ventilation, facilities). Lower is better. Null where the source did not publish a score.
+      - name: confidence_in_management_score
+        description: Inspector's score for confidence in management and food safety controls. Lower is better. Null where the source did not publish a score.
+      - name: new_rating_pending
+        description: True when a re-inspection has been carried out and a new rating is awaiting publication (for example, during an appeal period).
+      - name: rating_count
+        description: Constant 1 on every row. Sum it to count rated establishments.
+
+  - name: establishment
+    description: >
+      One row per food business in the silver layer, with name, address and location. Includes
+      establishments that have no row in the fact table (unrated or exempt), because a dimension
+      may hold members without facts.
+    columns:
+      - name: fhrs_id
+        description: FSA's unique establishment identifier (FHRSID). Primary key.
+        data_tests: [unique, not_null]
+      - name: business_name
+        description: Trading name of the business.
+      - name: address_line_1
+        description: First line of the business address.
+      - name: address_line_2
+        description: Second line of the business address, where provided.
+      - name: address_line_3
+        description: Third line of the business address, where provided.
+      - name: address_line_4
+        description: Fourth line of the business address, where provided.
+      - name: post_code
+        description: Postcode of the business.
+      - name: latitude
+        description: Latitude in decimal degrees (WGS84). Null where the FSA holds no coordinates.
+      - name: longitude
+        description: Longitude in decimal degrees (WGS84). Null where the FSA holds no coordinates.
+
+  - name: local_authority
+    description: >
+      One row per local authority, with its region flattened in (no separate region dimension).
+      Built from the FSA authorities lookup joined to the regions lookup on region name.
+    columns:
+      - name: local_authority_code
+        description: FSA local authority code (LocalAuthorityIdCode). Primary key, matches the code on each establishment.
+        data_tests: [unique, not_null]
+      - name: local_authority_id
+        description: FSA numeric identifier for the local authority.
+      - name: local_authority_name
+        description: Name of the local authority.
+      - name: region_name
+        description: Name of the region the authority belongs to.
+      - name: region_code
+        description: FSA code for the region. Null if the region name has no match in the regions lookup.
+
+  - name: rating
+    description: >
+      The FHRS rating scale, 0 to 5 (English labels). One row per rating value. Exempt and Awaiting
+      statuses are not included because the fact excludes unscored establishments.
+    columns:
+      - name: rating_value
+        description: Rating as an integer, 0 to 5. Primary key, matches establishment_rating.rating_value.
+        data_tests:
+          - unique
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['0', '1', '2', '3', '4', '5']
+      - name: rating_sort
+        description: The rating as an integer, for sorting and numeric aggregation.
+      - name: rating_label
+        description: Display label for the rating from the FSA ratings lookup.
+
+  - name: date
+    description: >
+      Calendar dimension. A contiguous series of days from 1 January of the earliest rating year to
+      31 December of the latest rating year in the fact, with no gaps and no unknown member.
+      Built with plain SQL, no packages.
+    columns:
+      - name: date
+        description: The calendar date. Primary key, joined to establishment_rating.rating_date.
+        data_tests: [unique, not_null]
+      - name: year
+        description: Calendar year.
+      - name: quarter
+        description: Calendar quarter, 1 to 4.
+      - name: month
+        description: Month number, 1 to 12.
+      - name: month_name
+        description: Month name in English (for example, January).
+      - name: day_of_month
+        description: Day of the month, 1 to 31.
+      - name: day_name
+        description: Day of the week in English (for example, Monday).
+      - name: year_month
+        description: Year and month as text in yyyy-MM format, handy for sorting and grouping.
